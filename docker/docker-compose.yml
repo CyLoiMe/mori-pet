@@ -1,0 +1,18 @@
+services:
+  mori-pet:
+    image: mori-pet-zh:latest
+    container_name: mori-pet
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MORI_PET_PORT:-8090}:80"
+    environment:
+      # 必填：通过 ?__enter=<口令> 访问
+      ENTER_TOKEN: ${ENTER_TOKEN:?请在 .env 中设置 ENTER_TOKEN}
+      ENTER_TTL_DAYS: ${ENTER_TTL_DAYS:-30}
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx:rw,noexec,nosuid,size=32m
+      - /var/run:rw,noexec,nosuid,size=8m
+      - /tmp:rw,noexec,nosuid,size=8m
+    security_opt:
+      - no-new-privileges:true
