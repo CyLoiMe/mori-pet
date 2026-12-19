@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useGameStore } from '../game/store'
 import type { MiniGameId } from '../game/types'
 
@@ -11,6 +12,7 @@ const PADS = [
 ] as const
 
 function StarCatch({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
   const complete = useGameStore((state) => state.completeActivity)
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready')
   const [score, setScore] = useState(0)
@@ -54,18 +56,19 @@ function StarCatch({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <GameShell title="Star Catch" subtitle="Catch as many falling memories as you can." onClose={onClose}>
-      <div className="game-hud"><span>TIME <b>{timeLeft}</b></span><span>SCORE <b>{score}</b></span></div>
+    <GameShell title={t('Star Catch')} subtitle={t('Catch as many falling memories as you can.')} onClose={onClose}>
+      <div className="game-hud"><span>{t('TIME')} <b>{timeLeft}</b></span><span>{t('SCORE')} <b>{score}</b></span></div>
       <div className="star-field">
-        {phase === 'ready' && <GamePrompt icon="★" title="Quick hands, bright heart." body="You have 12 seconds. Mouse, touch, and keyboard all work." action="START ROUND" onAction={start} />}
-        {phase === 'playing' && <button className="catch-star" style={{ '--star-x': `${position.x}%`, '--star-y': `${position.y}%` } as CSSProperties} onClick={catchStar} aria-label="Catch star">★</button>}
-        {phase === 'done' && <GamePrompt icon="✦" title={`${score} memories caught!`} body={`Mori earned ${Math.max(3, Math.floor(score / 2))} Sparks.`} action="PLAY AGAIN" onAction={start} />}
+        {phase === 'ready' && <GamePrompt icon="★" title={t('Quick hands, bright heart.')} body={t('You have 12 seconds. Mouse, touch, and keyboard all work.')} action={t('START ROUND')} onAction={start} />}
+        {phase === 'playing' && <button className="catch-star" style={{ '--star-x': `${position.x}%`, '--star-y': `${position.y}%` } as CSSProperties} onClick={catchStar} aria-label={t('Catch star')}>★</button>}
+        {phase === 'done' && <GamePrompt icon="✦" title={t('{{score}} memories caught!', { score })} body={t('Mori earned {{sparks}} Sparks.', { sparks: Math.max(3, Math.floor(score / 2)) })} action={t('PLAY AGAIN')} onAction={start} />}
       </div>
     </GameShell>
   )
 }
 
 function MemoryFlip({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation()
   const complete = useGameStore((state) => state.completeActivity)
   const [phase, setPhase] = useState<'ready' | 'preview' | 'input' | 'done'>('ready')
   const [sequence, setSequence] = useState<number[]>([])
@@ -103,35 +106,38 @@ function MemoryFlip({ onClose }: { onClose: () => void }) {
   const resultPrompt = won
     ? {
         icon: '♥',
-        title: 'Perfect signal!',
-        body: 'A clear memory—and 10 bonus Sparks.',
+        title: t('Perfect signal!'),
+        body: t('A clear memory—and 10 bonus Sparks.'),
       }
     : {
         icon: '◇',
-        title: `${picks.length} symbols remembered`,
-        body: 'The signal faded, but Mori loved trying with you.',
+        title: t('{{count}} symbols remembered', { count: picks.length }),
+        body: t('The signal faded, but Mori loved trying with you.'),
       }
 
   return (
-    <GameShell title="Signal Memory" subtitle="Remember Mori’s five-symbol secret signal." onClose={onClose}>
+    <GameShell title={t('Signal Memory')} subtitle={t('Remember Mori’s five-symbol secret signal.')} onClose={onClose}>
       <div className="memory-board">
-        {phase === 'ready' && <GamePrompt icon="◆" title="Watch. Remember. Repeat." body="The signal is visible for just a moment." action="SHOW SIGNAL" onAction={start} />}
+        {phase === 'ready' && <GamePrompt icon="◆" title={t('Watch. Remember. Repeat.')} body={t('The signal is visible for just a moment.')} action={t('SHOW SIGNAL')} onAction={start} />}
         {phase === 'preview' && (
-          <div className="signal-preview" aria-label={`Signal: ${sequence.map((value) => PADS[value].label).join(', ')}`}>
+          <div className="signal-preview" aria-label={t('Signal: {{signal}}', { signal: sequence.map((value) => t(PADS[value].label)).join(', ') })}>
             {sequence.map((value, index) => <span key={index} aria-hidden="true">{PADS[value].glyph}</span>)}
           </div>
         )}
         {phase === 'input' && (
           <div className="signal-input">
-            <p aria-label={picks.length ? `Your signal: ${picks.map((value) => PADS[value].label).join(', ')}` : 'Your signal is empty'}>
-              {picks.map((value) => PADS[value].glyph).join('  ') || 'YOUR SIGNAL…'}
+            <p aria-label={picks.length ? t('Your signal: {{signal}}', { signal: picks.map((value) => t(PADS[value].label)).join(', ') }) : t('Your signal is empty')}>
+              {picks.map((value) => PADS[value].glyph).join('  ') || t('YOUR SIGNAL…')}
             </p>
             <div>
-              {PADS.map((pad, index) => (
-                <button key={pad.label} aria-label={`Choose ${pad.label}`} onClick={() => pick(index)}>
-                  {pad.glyph}
-                </button>
-              ))}
+              {PADS.map((pad, index) => {
+                const padLabel = t(pad.label)
+                return (
+                  <button key={pad.label} aria-label={t('Choose {{pad}}', { pad: padLabel })} onClick={() => pick(index)}>
+                    {pad.glyph}
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}
@@ -140,7 +146,7 @@ function MemoryFlip({ onClose }: { onClose: () => void }) {
             icon={resultPrompt.icon}
             title={resultPrompt.title}
             body={resultPrompt.body}
-            action="TRY AGAIN"
+            action={t('TRY AGAIN')}
             onAction={start}
           />
         )}
@@ -158,6 +164,7 @@ function GamePrompt({ icon, title, body, action, onAction }: { icon: string; tit
 }
 
 function GameShell({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: React.ReactNode }) {
+  const { t } = useTranslation()
   const closeButtonRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -176,7 +183,7 @@ function GameShell({ title, subtitle, onClose, children }: { title: string; subt
   return (
     <div className="game-overlay" role="presentation">
       <section className="game-dialog" role="dialog" aria-modal="true" aria-labelledby="game-title">
-        <header><div><p className="eyebrow">TAMAGOCHI ARCADE</p><h2 id="game-title">{title}</h2><span>{subtitle}</span></div><button ref={closeButtonRef} onClick={onClose} aria-label="Close game">×</button></header>
+        <header><div><p className="eyebrow">{t('TAMAGOCHI ARCADE')}</p><h2 id="game-title">{title}</h2><span>{subtitle}</span></div><button ref={closeButtonRef} onClick={onClose} aria-label={t('Close game')}>×</button></header>
         {children}
       </section>
     </div>
@@ -184,6 +191,7 @@ function GameShell({ title, subtitle, onClose, children }: { title: string; subt
 }
 
 export function ActivityArcade() {
+  const { t } = useTranslation()
   const [activeGame, setActiveGame] = useState<MiniGameId | null>(null)
   const sparks = useGameStore((state) => state.sparks)
   const streak = useGameStore((state) => state.playStreak)
@@ -192,17 +200,17 @@ export function ActivityArcade() {
   return (
     <section className="activity-section" aria-labelledby="activity-title">
       <div className="activity-heading">
-        <div><p className="eyebrow">TAMAGOCHI ARCADE · OPEN DAILY</p><h2 id="activity-title">Tiny games.<br /><em>Real rituals.</em></h2></div>
-        <div className="reward-counter"><span>✦ {sparks} SPARKS</span><span>↻ {streak} DAY STREAK</span></div>
+        <div><p className="eyebrow">{t('TAMAGOCHI ARCADE · OPEN DAILY')}</p><h2 id="activity-title">{t('Tiny games.')}<br /><em>{t('Real rituals.')}</em></h2></div>
+        <div className="reward-counter"><span>{t('✦ {{sparks}} SPARKS', { sparks })}</span><span>{t('↻ {{streak}} DAY STREAK', { streak })}</span></div>
       </div>
       <div className="activity-grid">
         <button className="activity-card star-card" onClick={() => setActiveGame('star-catch')}>
           <span className="activity-art">★<i>✦</i><b>·</b></span>
-          <span><small>REACTION · 12 SEC</small><strong>Star Catch</strong><em>Best score {best['star-catch']}</em></span><b>PLAY →</b>
+          <span><small>{t('REACTION · 12 SEC')}</small><strong>{t('Star Catch')}</strong><em>{t('Best score {{best}}', { best: best['star-catch'] })}</em></span><b>{t('PLAY →')}</b>
         </button>
         <button className="activity-card memory-card" onClick={() => setActiveGame('memory-flip')}>
           <span className="activity-art">◆<i>●</i><b>▲</b></span>
-          <span><small>MEMORY · 1 MIN</small><strong>Signal Memory</strong><em>Best score {best['memory-flip']}</em></span><b>PLAY →</b>
+          <span><small>{t('MEMORY · 1 MIN')}</small><strong>{t('Signal Memory')}</strong><em>{t('Best score {{best}}', { best: best['memory-flip'] })}</em></span><b>{t('PLAY →')}</b>
         </button>
       </div>
       {activeGame === 'star-catch' && <StarCatch onClose={() => setActiveGame(null)} />}

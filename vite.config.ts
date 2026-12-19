@@ -17,9 +17,9 @@ export default defineConfig({
         navigateFallback: '/index.html',
       },
       manifest: {
-        name: 'Tamagochi — A Tiny Virtual Pet Game',
+        name: 'Tamagochi — 迷你虚拟宠物游戏',
         short_name: 'Tamagochi',
-        description: 'Care for Mori, play pocket-sized games, and shape a magical browser world in an offline-friendly virtual pet game.',
+        description: '照顾小森，玩口袋小游戏，在这款离线友好的虚拟宠物游戏中打造神奇浏览器世界。',
         theme_color: '#f05f4f',
         background_color: '#fff5df',
         display: 'standalone',

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 const STEPS = [
   {
@@ -33,6 +34,7 @@ interface TutorialProps {
 }
 
 export function FirstRunTutorial({ open, onFinish }: TutorialProps) {
+  const { t } = useTranslation()
   const [step, setStep] = useState(0)
   if (!open) return null
   const card = STEPS[step]
@@ -47,19 +49,19 @@ export function FirstRunTutorial({ open, onFinish }: TutorialProps) {
           <div className="tutorial-device"><b>◉‿◉</b></div>
         </div>
         <div className="tutorial-copy">
-          <button className="tutorial-skip" onClick={onFinish}>SKIP TOUR</button>
-          <p className="eyebrow">{card.eyebrow}</p>
-          <h2 id="tutorial-title">{card.title}</h2>
-          <p>{card.body}</p>
-          <div className="tutorial-tip"><span>TIP</span>{card.tip}</div>
+          <button className="tutorial-skip" onClick={onFinish}>{t('SKIP TOUR')}</button>
+          <p className="eyebrow">{t(card.eyebrow)}</p>
+          <h2 id="tutorial-title">{t(card.title)}</h2>
+          <p>{t(card.body)}</p>
+          <div className="tutorial-tip"><span>{t('TIP')}</span>{t(card.tip)}</div>
           <div className="tutorial-footer">
-            <div className="tutorial-dots" aria-label={`Tutorial step ${step + 1} of ${STEPS.length}`}>
+            <div className="tutorial-dots" aria-label={t('Tutorial step {{step}} of {{total}}', { step: step + 1, total: STEPS.length })}>
               {STEPS.map((item, index) => <i key={item.number} className={index === step ? 'active' : ''} />)}
             </div>
             <div className="tutorial-nav">
-              {step > 0 && <button onClick={() => setStep((value) => value - 1)}>BACK</button>}
+              {step > 0 && <button onClick={() => setStep((value) => value - 1)}>{t('BACK')}</button>}
               <button className="primary" onClick={() => isLast ? onFinish() : setStep((value) => value + 1)}>
-                {isLast ? 'ENTER MY WORLD' : 'NEXT'} <b>→</b>
+                {isLast ? t('ENTER MY WORLD') : t('NEXT')} <b>→</b>
               </button>
             </div>
           </div>

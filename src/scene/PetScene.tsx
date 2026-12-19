@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { ContactShadows, RoundedBox, Sparkles } from '@react-three/drei'
 import * as THREE from 'three'
@@ -849,6 +850,7 @@ function World({ theme, mood, lastAction, actionNonce, reducedMotion, compact, p
 }
 
 export function PetScene({ active, compact, ...worldProps }: PetSceneProps) {
+  const { t } = useTranslation()
   return (
     <Canvas
       shadows="soft"
@@ -856,7 +858,7 @@ export function PetScene({ active, compact, ...worldProps }: PetSceneProps) {
       dpr={compact ? [1, 1.35] : [1, 1.75]}
       camera={{ position: [0, 1.05, 7.4], fov: 38, near: 0.1, far: 30 }}
       gl={{ antialias: true, alpha: false, powerPreference: compact ? 'low-power' : 'high-performance' }}
-      fallback={<div className="webgl-fallback">3D graphics are unavailable. Mori is still safe.</div>}
+      fallback={<div className="webgl-fallback">{t('3D graphics are unavailable. Mori is still safe.')}</div>}
     >
       <World {...worldProps} compact={compact} />
     </Canvas>

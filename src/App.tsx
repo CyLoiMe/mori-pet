@@ -1,9 +1,12 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { THEME_BY_ID, THEMES } from './data/themes'
 import { getDominantPersonality, getGrowthStage, INCIDENT_BY_ID, MINUTE_MS, settleTimedState } from './game/progression'
 import { getStoryBondRequirement, isStoryUnlocked, STORY_EVENTS, useGameStore } from './game/store'
 import { getMood, type CareAction, type GameSnapshot, type IncidentId, type NeedKey } from './game/types'
 import { useNostalgiaMusic } from './audio/chiptune'
+import { displayPetName } from './i18n'
 import { ActivityArcade } from './ui/ActivityArcade'
 import { FirstRunTutorial } from './ui/FirstRunTutorial'
 import { GrowthStudio } from './ui/GrowthStudio'
@@ -33,6 +36,8 @@ const isStandaloneDisplay = () => (
 )
 
 const isCompactScene = () => window.matchMedia('(max-width: 430px), (pointer: coarse)').matches
+
+const capitalize = (value: string) => `${value[0].toUpperCase()}${value.slice(1)}`
 
 const ACTIONS: readonly { id: CareAction; icon: string; label: string; hint: string }[] = [
   { id: 'feed', icon: '●', label: 'Feed', hint: '+ hunger' },
@@ -124,10 +129,10 @@ const createReturnBrief = (snapshot: GameSnapshot, now = Date.now()): ReturnBrie
   }
 }
 
-const formatAwayTime = (minutes: number) => {
-  if (minutes < 60) return `${minutes} MINUTES`
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} HOURS`
-  return `${Math.floor(minutes / (24 * 60))} DAYS`
+const formatAwayTime = (minutes: number, t: TFunction) => {
+  if (minutes < 60) return t('{{count}} MINUTES', { count: minutes })
+  if (minutes < 24 * 60) return t('{{count}} HOURS', { count: Math.floor(minutes / 60) })
+  return t('{{count}} DAYS', { count: Math.floor(minutes / (24 * 60)) })
 }
 
 const MOOD_COPY = {
@@ -154,6 +159,7 @@ function Gauge({ label, glyph, value }: { label: string; glyph: string; value: n
 }
 
 export default function App() {
+  const { t } = useTranslation()
   const game = useGameStore()
   const music = useNostalgiaMusic()
   const sceneWrapRef = useRef<HTMLDivElement>(null)
@@ -289,25 +295,25 @@ export default function App() {
   }
 
   const ageLabel = game.ageMinutes < 60
-    ? `${Math.max(1, Math.floor(game.ageMinutes))} MIN`
-    : `${Math.floor(game.ageMinutes / 60)} HR`
+    ? t('{{count}} MIN', { count: Math.max(1, Math.floor(game.ageMinutes)) })
+    : t('{{count}} HR', { count: Math.floor(game.ageMinutes / 60) })
 
   return (
     <div className="app" style={themeStyle}>
       <header className="topbar">
-        <a className="brand" href="#home" aria-label="Tamagochi home">
+        <a className="brand" href="#home" aria-label={t('Tamagochi home')}>
           <span className="brand-mark" aria-hidden="true">T</span>
           <span>TAMA<br />GOCHI</span>
         </a>
         <div className="topbar-actions">
-          <span className="save-status"><i /> LOCAL SAVE</span>
+          <span className="save-status"><i /> {t('LOCAL SAVE')}</span>
           {!isInstalled && (installPrompt || isIos) && (
             <button className="text-button install-button" onClick={() => void install()}>
-              <span className="install-label-long">INSTALL APP</span><span className="install-label-short">INSTALL</span>
+              <span className="install-label-long">{t('INSTALL APP')}</span><span className="install-label-short">{t('INSTALL')}</span>
             </button>
           )}
-          <button className="icon-button" onClick={() => setTutorialOpen(true)} aria-label="Open tutorial">?</button>
-          <button className={`icon-button music-button ${music.isPlaying ? 'playing' : ''}`} onClick={() => void music.toggle()} aria-label={music.isPlaying ? 'Stop nostalgic music' : 'Play nostalgic music'} title={music.isPlaying ? 'Music on' : 'Play music'}>
+          <button className="icon-button" onClick={() => setTutorialOpen(true)} aria-label={t('Open tutorial')}>?</button>
+          <button className={`icon-button music-button ${music.isPlaying ? 'playing' : ''}`} onClick={() => void music.toggle()} aria-label={music.isPlaying ? t('Stop nostalgic music') : t('Play nostalgic music')} title={music.isPlaying ? t('Music on') : t('Play music')}>
             {music.isPlaying ? '♫' : '♪'}
           </button>
         </div>
@@ -317,42 +323,45 @@ export default function App() {
         <section className="return-brief" aria-labelledby="return-brief-title" aria-live="polite">
           <span className="return-brief-mark" aria-hidden="true">↺</span>
           <div className="return-brief-copy">
-            <p className="eyebrow">POCKET RETURN SIGNAL · AWAY {formatAwayTime(returnBrief.awayMinutes)}</p>
-            <h2 id="return-brief-title">Welcome back. Mori kept the light on.</h2>
+            <p className="eyebrow">{t('POCKET RETURN SIGNAL · AWAY {{time}}', { time: formatAwayTime(returnBrief.awayMinutes, t) })}</p>
+            <h2 id="return-brief-title">{t('Welcome back. Mori kept the light on.')}</h2>
             <p>
               {returnIncident
-                ? `${returnIncident.title} is waiting for your help.`
-                : `${returnNeed.label} changed most${returnBrief.needDrop > 0 ? `, down ${returnBrief.needDrop} points` : ''}. Mori has a gentle next step ready.`}
+                ? t('{{incident}} is waiting for your help.', { incident: t(returnIncident.title) })
+                : t('{{need}} changed most{{drop}}. Mori has a gentle next step ready.', {
+                    need: t(returnNeed.id),
+                    drop: returnBrief.needDrop > 0 ? t(', down {{points}} points', { points: returnBrief.needDrop }) : '',
+                  })}
             </p>
           </div>
           <div className="return-brief-actions">
             <button className="primary" onClick={() => care(returnBrief.recommendedAction)}>
-              <span aria-hidden="true">{returnAction.icon}</span> CARE NOW · {returnAction.label.toUpperCase()}
+              <span aria-hidden="true">{returnAction.icon}</span> {t('CARE NOW · {{action}}', { action: t(returnAction.label) })}
             </button>
-            <button onClick={() => setReturnBrief(null)}>NOT NOW</button>
+            <button onClick={() => setReturnBrief(null)}>{t('NOT NOW')}</button>
           </div>
         </section>
       )}
 
       <main id="home" className="game-layout">
         <section className="hero-copy" aria-labelledby="pet-title">
-          <p className="eyebrow">{growthStage.name.toUpperCase()} · {personality.toUpperCase()} SOUL</p>
-          <h1 id="pet-title">Meet<br /><em>{game.petName}.</em></h1>
-          <p className="hero-note">A tiny life that remembers how you care.</p>
+          <p className="eyebrow">{t('{{stage}} · {{personality}} SOUL', { stage: t(growthStage.name), personality: t(capitalize(personality)) })}</p>
+          <h1 id="pet-title">{t('Meet')}<br /><em>{displayPetName(game.petName)}。</em></h1>
+          <p className="hero-note">{t('A tiny life that remembers how you care.')}</p>
         </section>
 
-        <section className="device-stage" aria-label={`${game.petName}'s ${theme.name} device`}>
+        <section className="device-stage" aria-label={t('{{name}}\'s {{theme}} device', { name: displayPetName(game.petName), theme: t(theme.name) })}>
           <div className="device-shadow" />
           <div className="device">
             <div className="device-loop"><span /></div>
-            <div className="device-label"><b>{theme.number}</b><span>{theme.name}</span><i>ONLINE</i></div>
+            <div className="device-label"><b>{theme.number}</b><span>{t(theme.name)}</span><i>{t('ONLINE')}</i></div>
             <div className="screen-bezel">
               <div className="screen-meta">
-                <span>{moodCopy[0]}</span>
-                <span>AGE {ageLabel}</span>
+                <span>{t(moodCopy[0])}</span>
+                <span>{t('AGE {{age}}', { age: ageLabel })}</span>
               </div>
               <div ref={sceneWrapRef} className="scene-wrap">
-                <Suspense fallback={<div className="scene-loading">WAKING UP…</div>}>
+                <Suspense fallback={<div className="scene-loading">{t('WAKING UP…')}</div>}>
                   <PetScene
                     theme={theme}
                     mood={mood}
@@ -369,69 +378,70 @@ export default function App() {
                     onPlay={() => care('play')}
                   />
                 </Suspense>
-                <button className="scene-play-button" onClick={() => care('play')}>PLAY WITH MORI</button>
+                <button className="scene-play-button" onClick={() => care('play')}>{t('PLAY WITH MORI')}</button>
                 {activeAction && actionFeedback && (
                   <div key={`action-${game.actionNonce}`} className={`action-feedback action-feedback-${activeAction}`} role="status" aria-live="polite">
                     <i className="action-feedback-burst" aria-hidden="true" />
                     <span aria-hidden="true">{ACTIONS.find((action) => action.id === activeAction)?.icon}</span>
-                    <strong>{actionFeedback.title}</strong>
-                    <small>{actionFeedback.detail}</small>
+                    <strong>{t(actionFeedback.title)}</strong>
+                    <small>{t(actionFeedback.detail)}</small>
                   </div>
                 )}
                 <div className="scanlines" aria-hidden="true" />
               </div>
               <div className="screen-caption">
-                <strong>{game.petName}</strong>
-                <span>{moodCopy[1]}</span>
+                <strong>{displayPetName(game.petName)}</strong>
+                <span>{t(moodCopy[1])}</span>
               </div>
             </div>
-            <div className="hardware-controls" aria-label="Quick care controls">
+            <div className="hardware-controls" aria-label={t('Quick care controls')}>
               {ACTIONS.slice(0, 3).map((action) => (
-                <button key={action.id} onClick={() => care(action.id)} aria-label={action.label}>{action.icon}</button>
+                <button key={action.id} onClick={() => care(action.id)} aria-label={t(action.label)}>{action.icon}</button>
               ))}
             </div>
           </div>
         </section>
 
-        <aside id="care-panel" className="care-panel" aria-label="Pet care panel">
+        <aside id="care-panel" className="care-panel" aria-label={t('Pet care panel')}>
           <div className="panel-heading">
-            <div><p className="eyebrow">TODAY'S SIGNAL</p><h2>{moodCopy[0]}</h2></div>
+            <div><p className="eyebrow">{t('TODAY\'S SIGNAL')}</p><h2>{t(moodCopy[0])}</h2></div>
             <span className={`mood-orb mood-${mood}`} aria-hidden="true" />
           </div>
-          <div className="mode-switch" aria-label="Care difficulty">
-            <button aria-pressed={game.mode === 'cozy'} className={game.mode === 'cozy' ? 'active' : ''} onClick={() => game.setMode('cozy')}>COZY</button>
-            <button aria-pressed={game.mode === 'classic'} className={game.mode === 'classic' ? 'active' : ''} onClick={() => game.setMode('classic')}>CLASSIC</button>
+          <div className="mode-switch" aria-label={t('Care difficulty')}>
+            <button aria-pressed={game.mode === 'cozy'} className={game.mode === 'cozy' ? 'active' : ''} onClick={() => game.setMode('cozy')}>{t('COZY')}</button>
+            <button aria-pressed={game.mode === 'classic'} className={game.mode === 'classic' ? 'active' : ''} onClick={() => game.setMode('classic')}>{t('CLASSIC')}</button>
           </div>
           <div className="gauges">
-            {NEEDS.map((need) => <Gauge key={need.id} {...need} value={game.needs[need.id]} />)}
+            {NEEDS.map((need) => <Gauge key={need.id} label={t(need.id)} glyph={need.glyph} value={game.needs[need.id]} />)}
           </div>
-          <div className="bond-line"><span>BOND</span><strong>{Math.round(game.bond)}%</strong></div>
-          <div className="reward-strip" aria-label="Arcade progress">
-            <span>✦ {game.sparks} SPARKS</span><span>↻ {game.playStreak} DAY</span>
+          <div className="bond-line"><span>{t('BOND')}</span><strong>{Math.round(game.bond)}%</strong></div>
+          <div className="reward-strip" aria-label={t('Arcade progress')}>
+            <span>{t('✦ {{sparks}} SPARKS', { sparks: game.sparks })}</span><span>{t('↻ {{streak}} DAY', { streak: game.playStreak })}</span>
           </div>
           <div className="care-actions">
             {ACTIONS.map((action) => {
               const rescuesMori = incidentAction === action.id
+              const actionLabel = t(action.label)
               return (
                 <button
                   key={action.id}
                   className={rescuesMori ? 'rescue-action' : ''}
-                  aria-label={`${action.label}${rescuesMori ? ', resolves Mori’s active incident' : ''}`}
+                  aria-label={rescuesMori ? t('{{action}}, resolves Mori’s active incident', { action: actionLabel }) : actionLabel}
                   onClick={() => care(action.id)}
                 >
-                  <span aria-hidden="true">{action.icon}</span><b>{action.label}</b><small>{rescuesMori ? 'RESCUE · TRY THIS' : action.hint}</small>
+                  <span aria-hidden="true">{action.icon}</span><b>{actionLabel}</b><small>{rescuesMori ? t('RESCUE · TRY THIS') : t(action.hint)}</small>
                 </button>
               )
             })}
           </div>
           <button className="story-button" onClick={game.openStory} disabled={!storyUnlocked}>
-            <span>{!story ? 'ALL MEMORIES FOUND' : storyUnlocked ? 'OPEN NEXT MEMORY' : `NEXT MEMORY AT ${storyRequirement}% BOND`}</span><b>→</b>
+            <span>{!story ? t('ALL MEMORIES FOUND') : storyUnlocked ? t('OPEN NEXT MEMORY') : t('NEXT MEMORY AT {{bond}}% BOND', { bond: storyRequirement })}</span><b>→</b>
           </button>
         </aside>
       </main>
 
       {game.lastReply && !game.storyOpen && (
-        <div className="reply-toast" role="status"><span>{noticeLabel}</span>{game.lastReply}</div>
+        <div className="reply-toast" role="status"><span>{t(noticeLabel)}</span>{game.lastReply}</div>
       )}
 
       <GrowthStudio />
@@ -439,9 +449,9 @@ export default function App() {
 
       <section className="theme-section" aria-labelledby="theme-title">
         <div className="section-lead">
-          <p className="eyebrow">DEVICE COLLECTION</p>
-          <h2 id="theme-title">One friend.<br /><em>Many worlds.</em></h2>
-          <p>Every shell changes the room inside—not just the color outside.</p>
+          <p className="eyebrow">{t('DEVICE COLLECTION')}</p>
+          <h2 id="theme-title">{t('One friend.')}<br /><em>{t('Many worlds.')}</em></h2>
+          <p>{t('Every shell changes the room inside—not just the color outside.')}</p>
         </div>
         <div className="theme-list">
           {THEMES.map((item) => (
@@ -453,7 +463,7 @@ export default function App() {
               aria-pressed={item.id === theme.id}
             >
               <span className="mini-device"><i /><b>◉‿◉</b></span>
-              <span className="theme-copy"><small>{item.number}</small><strong>{item.name}</strong><em>{item.tagline}</em></span>
+              <span className="theme-copy"><small>{item.number}</small><strong>{t(item.name)}</strong><em>{t(item.tagline)}</em></span>
               <span className="select-dot" aria-hidden="true" />
             </button>
           ))}
@@ -463,25 +473,25 @@ export default function App() {
       <PocketVault />
 
       <footer>
-        <span>TAMAGOCHI · ORIGINAL VIRTUAL PET</span>
-        <button onClick={() => { if (window.confirm('Start again with a fresh egg?')) game.reset() }}>RESET SAVE</button>
+        <span>{t('TAMAGOCHI · ORIGINAL VIRTUAL PET')}</span>
+        <button onClick={() => { if (window.confirm(t('Start again with a fresh egg?'))) game.reset() }}>{t('RESET SAVE')}</button>
       </footer>
 
       {game.storyOpen && story && (
         <div className="story-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) game.closeStory() }}>
           <section className="story-dialog" role="dialog" aria-modal="true" aria-labelledby="story-title">
-            <button className="dialog-close" onClick={game.closeStory} aria-label="Close story">×</button>
+            <button className="dialog-close" onClick={game.closeStory} aria-label={t('Close story')}>×</button>
             <div className="story-art" aria-hidden="true"><span>✦</span><i /><b>◉‿◉</b></div>
             <div className="story-content">
-              <p className="eyebrow">{story.eyebrow}</p>
-              <h2 id="story-title">{story.title}</h2>
-              <p>{story.body}</p>
+              <p className="eyebrow">{t(story.eyebrow)}</p>
+              <h2 id="story-title">{t(story.title)}</h2>
+              <p>{t(story.body)}</p>
               <div className="story-choices">
                 {story.choices.map((choice, index) => (
-                  <button key={choice.label} onClick={() => game.chooseStory(index)}><span>{choice.label}</span><b>→</b></button>
+                  <button key={choice.label} onClick={() => game.chooseStory(index)}><span>{t(choice.label)}</span><b>→</b></button>
                 ))}
               </div>
-              <small>Your choices shape Mori's future evolution.</small>
+              <small>{t('Your choices shape Mori\'s future evolution.')}</small>
             </div>
           </section>
         </div>
@@ -490,21 +500,21 @@ export default function App() {
       {installGuideOpen && (
         <div className="install-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setInstallGuideOpen(false) }}>
           <section className="install-dialog" role="dialog" aria-modal="true" aria-labelledby="install-title">
-            <button className="dialog-close" onClick={() => setInstallGuideOpen(false)} aria-label="Close installation guide">×</button>
+            <button className="dialog-close" onClick={() => setInstallGuideOpen(false)} aria-label={t('Close installation guide')}>×</button>
             <div className="install-art" aria-hidden="true">
               <span className="install-device">◉‿◉</span>
               <i>↑</i>
             </div>
             <div className="install-copy">
-              <p className="eyebrow">ADD TO YOUR HOME SCREEN</p>
-              <h2 id="install-title">Keep Mori<br /><em>in your pocket.</em></h2>
+              <p className="eyebrow">{t('ADD TO YOUR HOME SCREEN')}</p>
+              <h2 id="install-title">{t('Keep Mori')}<br /><em>{t('in your pocket.')}</em></h2>
               <ol className="install-steps">
-                <li><b>1</b><span><strong>Tap Share</strong> in Safari's toolbar.</span></li>
-                <li><b>2</b><span><strong>Choose Add to Home Screen</strong> from the share menu.</span></li>
-                <li><b>3</b><span><strong>Tap Add</strong> to install Tamagochi.</span></li>
+                <li><b>1</b><span><strong>{t('Tap Share')}</strong>{t(" in Safari's toolbar.")}</span></li>
+                <li><b>2</b><span><strong>{t('Choose Add to Home Screen')}</strong>{t(' from the share menu.')}</span></li>
+                <li><b>3</b><span><strong>{t('Tap Add')}</strong>{t(' to install Tamagochi.')}</span></li>
               </ol>
-              <p className="install-note">Once installed, Tamagochi opens full-screen and keeps Mori available offline.</p>
-              <button className="install-done" onClick={() => setInstallGuideOpen(false)}>GOT IT</button>
+              <p className="install-note">{t('Once installed, Tamagochi opens full-screen and keeps Mori available offline.')}</p>
+              <button className="install-done" onClick={() => setInstallGuideOpen(false)}>{t('GOT IT')}</button>
             </div>
           </section>
         </div>

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import i18n, { displayPetName } from '../i18n'
 import {
   CARE_GROWTH_COOLDOWN_MS,
   CARE_TRAIT,
@@ -33,6 +34,8 @@ export interface SaveExport {
 }
 
 export type SaveImportResult = { ok: true } | { ok: false; error: string }
+
+const capitalize = (value: string) => `${value[0].toUpperCase()}${value.slice(1)}`
 
 const normalizeActivityScore = (gameId: MiniGameId, score: number) => {
   if (!Number.isFinite(score)) return 0
@@ -90,7 +93,9 @@ export const useGameStore = create<GameState>()(
         let sparks = state.sparks
         let activeIncident = settled.activeIncident
         let nextIncidentAt = settled.nextIncidentAt
-        let lastReply = growthReady ? `${trait[0].toUpperCase()}${trait.slice(1)} imprint · +4 growth.` : null
+        let lastReply = growthReady
+          ? i18n.t('{{trait}} imprint · +4 growth.', { trait: i18n.t(capitalize(trait)) })
+          : null
 
         if (activeIncident && INCIDENT_BY_ID[activeIncident.id].action === action) {
           const resolvedId = activeIncident.id
@@ -98,7 +103,12 @@ export const useGameStore = create<GameState>()(
           growthPoints += INCIDENT_REWARD_GROWTH
           activeIncident = null
           nextIncidentAt = scheduleIncidentAfterResolution(now, state.actionNonce, state.storyIndex, resolvedId, state.ownedItemIds.length)
-          lastReply = `${INCIDENT_BY_ID[resolvedId].title} cleared with ${action}. +${INCIDENT_REWARD_SPARKS} Sparks · +${INCIDENT_REWARD_GROWTH} growth.`
+          lastReply = i18n.t('{{incident}} cleared with {{action}}. +{{sparks}} Sparks · +{{growth}} growth.', {
+            incident: i18n.t(INCIDENT_BY_ID[resolvedId].title),
+            action: i18n.t(capitalize(action)),
+            sparks: INCIDENT_REWARD_SPARKS,
+            growth: INCIDENT_REWARD_GROWTH,
+          })
         }
 
         const bondGain = action === 'cuddle' ? 4 : action === 'play' || action === 'explore' ? 3 : 1.5
@@ -145,7 +155,9 @@ export const useGameStore = create<GameState>()(
           : state.personalityScores
         const personalityFocus = canEarnDailyGrowth ? trait : state.personalityFocus
         const lastGrowthActivityDate = canEarnDailyGrowth ? today : state.lastGrowthActivityDate
-        const growthMessage = canEarnDailyGrowth ? ' and a +6 growth echo' : ''
+        const replyKey = canEarnDailyGrowth
+          ? '{{name}} found {{reward}} Sparks and a +6 growth echo in the Tamagochi Arcade!'
+          : '{{name}} found {{reward}} Sparks in the Tamagochi Arcade!'
 
         return {
           ...settled,
@@ -166,7 +178,7 @@ export const useGameStore = create<GameState>()(
           bond: clampNeed(state.bond + 2 + safeScore / 10),
           lastAction: 'activity' as const,
           actionNonce: state.actionNonce + 1,
-          lastReply: `${state.petName} found ${reward} Sparks${growthMessage} in the Tamagochi Arcade!`,
+          lastReply: i18n.t(replyKey, { name: displayPetName(state.petName), reward }),
         }
       }),
       chooseStory: (choiceIndex) => set((state) => {
@@ -185,7 +197,7 @@ export const useGameStore = create<GameState>()(
           storyOpen: false,
           lastAction: 'story',
           actionNonce: state.actionNonce + 1,
-          lastReply: `${choice.reply} · +12 growth.`,
+          lastReply: i18n.t('{{reply}} · +12 growth.', { reply: i18n.t(choice.reply) }),
         }
       }),
       purchaseKeepsake: (itemId) => set((state) => {
@@ -196,7 +208,7 @@ export const useGameStore = create<GameState>()(
           ownedItemIds: [...state.ownedItemIds, itemId],
           lastAction: 'workshop',
           actionNonce: state.actionNonce + 1,
-          lastReply: `${item.name} joined Mori’s keepsake collection.`,
+          lastReply: i18n.t('{{item}} joined Mori’s keepsake collection.', { item: i18n.t(item.name) }),
         }
       }),
       toggleKeepsake: (itemId) => set((state) => {
@@ -209,7 +221,9 @@ export const useGameStore = create<GameState>()(
           [key]: equipped,
           lastAction: 'workshop',
           actionNonce: state.actionNonce + 1,
-          lastReply: equipped ? `${item.name} is now part of Mori’s world.` : `${item.name} returned to the keepsake drawer.`,
+          lastReply: equipped
+            ? i18n.t('{{item}} is now part of Mori’s world.', { item: i18n.t(item.name) })
+            : i18n.t('{{item}} returned to the keepsake drawer.', { item: i18n.t(item.name) }),
         }
       }),
       openStory: () => set((state) => ({ storyOpen: isStoryUnlocked(state.storyIndex, state.bond) })),
@@ -231,7 +245,7 @@ export const useGameStore = create<GameState>()(
           ...parsed.snapshot,
           storyOpen: false,
           lastAction: null,
-          lastReply: `${parsed.snapshot.petName} woke up from a restored backup.`,
+          lastReply: i18n.t('{{name}} woke up from a restored backup.', { name: displayPetName(parsed.snapshot.petName) }),
         })
         return { ok: true }
       },

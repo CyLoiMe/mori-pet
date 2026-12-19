@@ -1,11 +1,14 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useGameStore } from '../game/store'
+import { displayPetName } from '../i18n'
 
 type VaultStatus = { tone: 'ok' | 'error'; message: string } | null
 
 const MAX_FILE_BYTES = 200_000
 
 export function PocketVault() {
+  const { t } = useTranslation()
   const exportSave = useGameStore((state) => state.exportSave)
   const importSave = useGameStore((state) => state.importSave)
   const petName = useGameStore((state) => state.petName)
@@ -25,9 +28,9 @@ export function PocketVault() {
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
-      setStatus({ tone: 'ok', message: `Saved ${backup.fileName} to your downloads.` })
+      setStatus({ tone: 'ok', message: t('Saved {{file}} to your downloads.', { file: backup.fileName }) })
     } catch {
-      setStatus({ tone: 'error', message: 'This browser blocked the download. Try copying the backup instead.' })
+      setStatus({ tone: 'error', message: t('This browser blocked the download. Try copying the backup instead.') })
     }
   }
 
@@ -35,21 +38,21 @@ export function PocketVault() {
     const backup = exportSave()
     try {
       await navigator.clipboard.writeText(backup.contents)
-      setStatus({ tone: 'ok', message: 'Backup copied to your clipboard.' })
+      setStatus({ tone: 'ok', message: t('Backup copied to your clipboard.') })
     } catch {
-      setStatus({ tone: 'error', message: 'Clipboard access was refused. Use Download backup instead.' })
+      setStatus({ tone: 'error', message: t('Clipboard access was refused. Use Download backup instead.') })
     }
   }
 
   const restore = (contents: string) => {
-    if (!window.confirm(`Replace ${petName}'s current progress with this backup?`)) return
+    if (!window.confirm(t('Replace {{name}}’s current progress with this backup?', { name: displayPetName(petName) }))) return
     const result = importSave(contents)
     if (result.ok) {
       setPasted('')
-      setStatus({ tone: 'ok', message: 'Backup restored. Your pocket world is back.' })
+      setStatus({ tone: 'ok', message: t('Backup restored. Your pocket world is back.') })
       return
     }
-    setStatus({ tone: 'error', message: result.error })
+    setStatus({ tone: 'error', message: t(result.error) })
   }
 
   const chooseFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -57,14 +60,14 @@ export function PocketVault() {
     event.target.value = ''
     if (!file) return
     if (file.size > MAX_FILE_BYTES) {
-      setStatus({ tone: 'error', message: 'That file is too large to be a Tamagochi save.' })
+      setStatus({ tone: 'error', message: t('That file is too large to be a Tamagochi save.') })
       return
     }
 
     try {
       restore(await file.text())
     } catch {
-      setStatus({ tone: 'error', message: 'That file could not be read. Try exporting a fresh backup.' })
+      setStatus({ tone: 'error', message: t('That file could not be read. Try exporting a fresh backup.') })
     }
   }
 
@@ -72,38 +75,38 @@ export function PocketVault() {
     <section className="vault-section" aria-labelledby="vault-title">
       <div className="vault-heading">
         <div>
-          <p className="eyebrow">POCKET VAULT · STAYS ON YOUR DEVICE</p>
-          <h2 id="vault-title">Back up<br /><em>your world.</em></h2>
+          <p className="eyebrow">{t('POCKET VAULT · STAYS ON YOUR DEVICE')}</p>
+          <h2 id="vault-title">{t('Back up')}<br /><em>{t('your world.')}</em></h2>
         </div>
-        <p>Saves normally live only in this browser. Export a backup before clearing site data, switching browsers, or moving to a new device.</p>
+        <p>{t('Saves normally live only in this browser. Export a backup before clearing site data, switching browsers, or moving to a new device.')}</p>
       </div>
 
       <div className="vault-grid">
         <article className="vault-card">
-          <h3>Export</h3>
-          <p>Download a readable JSON copy of {petName}’s needs, bond, memories, Sparks, growth, and keepsakes.</p>
+          <h3>{t('Export')}</h3>
+          <p>{t('Download a readable JSON copy of {{name}}’s needs, bond, memories, Sparks, growth, and keepsakes.', { name: displayPetName(petName) })}</p>
           <div className="vault-actions">
-            <button className="vault-primary" onClick={downloadBackup}>DOWNLOAD BACKUP</button>
-            <button onClick={() => void copyBackup()}>COPY AS TEXT</button>
+            <button className="vault-primary" onClick={downloadBackup}>{t('DOWNLOAD BACKUP')}</button>
+            <button onClick={() => void copyBackup()}>{t('COPY AS TEXT')}</button>
           </div>
         </article>
 
         <article className="vault-card">
-          <h3>Restore</h3>
-          <p>Load a backup from this or another device. Restoring replaces the current save, so export first if you want to keep it.</p>
+          <h3>{t('Restore')}</h3>
+          <p>{t('Load a backup from this or another device. Restoring replaces the current save, so export first if you want to keep it.')}</p>
           <div className="vault-actions">
-            <button className="vault-primary" onClick={() => fileInputRef.current?.click()}>CHOOSE BACKUP FILE</button>
+            <button className="vault-primary" onClick={() => fileInputRef.current?.click()}>{t('CHOOSE BACKUP FILE')}</button>
             <input
               ref={fileInputRef}
               className="vault-file"
               type="file"
               accept="application/json,.json"
               onChange={(event) => void chooseFile(event)}
-              aria-label="Choose a Tamagochi backup file"
+              aria-label={t('Choose a Tamagochi backup file')}
             />
           </div>
           <label className="vault-paste" htmlFor="vault-paste-field">
-            <span>Or paste backup text</span>
+            <span>{t('Or paste backup text')}</span>
             <textarea
               id="vault-paste-field"
               rows={3}
@@ -114,13 +117,13 @@ export function PocketVault() {
             />
           </label>
           <button className="vault-restore" disabled={!pasted.trim()} onClick={() => restore(pasted)}>
-            RESTORE FROM TEXT
+            {t('RESTORE FROM TEXT')}
           </button>
         </article>
       </div>
 
       <p className={`vault-status ${status?.tone === 'error' ? 'is-error' : ''}`} role="status" aria-live="polite">
-        {status?.message ?? 'Backups are plain JSON. Nothing is uploaded, and no account is required.'}
+        {status?.message ?? t('Backups are plain JSON. Nothing is uploaded, and no account is required.')}
       </p>
     </section>
   )

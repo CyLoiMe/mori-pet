@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource/dela-gothic-one/latin-400.css'
 import '@fontsource-variable/nunito/wght.css'
 import { registerSW } from 'virtual:pwa-register'
+import './i18n'
 import App from './App'
 import './styles.css'
 
