@@ -349,6 +349,10 @@ No environment variables are required. Use HTTPS in production so service worker
 
 You can also deploy the contents of `dist/` to any static host that supports HTTPS. Preserve generated PWA files and serve `index.html` for the application entry point.
 
+### Deploy with Docker
+
+See [docs/DOCKER.md](docs/DOCKER.md) for the Docker image, Compose setup, GHCR workflow, and the optional `__enter` access gate (中文指南).
+
 ## Contributing
 
 Contributions are welcome, especially focused changes that preserve the game's original identity and local-first design.
